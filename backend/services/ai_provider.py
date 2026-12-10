@@ -171,21 +171,23 @@ class GeminiProvider(BaseAIProvider):
             generation_config["thinkingConfig"] = {"thinkingBudget": 0}
 
         payload: Dict[str, Any] = {
-            "system_instruction": {
-                "parts": [
-                    {
-                        "text": (
-                            f"{system_prompt}\n\n"
-                            "Return ONLY valid JSON matching this JSON Schema. "
-                            "Do not wrap in markdown fences unless necessary.\n"
-                            f"{schema_hint}"
-                        )
-                    }
-                ]
-            },
-            "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
-            "generationConfig": generation_config,
-        }
+           "systemInstruction": {
+             "parts": [
+                 {
+                      "text": (
+                          f"{system_prompt}\n\n"
+                          "Return ONLY valid JSON matching this JSON Schema. "
+                          "Do not wrap in markdown fences unless necessary.\n"
+                          f"{schema_hint}"
+                     )
+                 }
+            ]
+        },
+        "contents": [
+            {"role": "user", "parts": [{"text": user_prompt}]}
+         ],
+       "generationConfig": generation_config,
+   }
         headers = {"x-goog-api-key": self.api_key, "Content-Type": "application/json"}
 
         response: Optional[httpx.Response] = None
