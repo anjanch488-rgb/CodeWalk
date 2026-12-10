@@ -144,9 +144,15 @@ class GeminiProvider(BaseAIProvider):
                 last_error = exc
                 if exc.code == "model_not_found":
                     continue
-                if exc.code == "rate_limit":
+
+# Switch models when Google temporarily overloads one model.
+               if exc.status_code in (500, 502, 503, 504):
+                    continue
+
+               if exc.code == "rate_limit":
                     _start_cooldown("gemini", exc.retry_after)
-                raise
+
+               raise
             except Exception as exc:  # never let an unexpected error become an opaque HTTP 500
                 raise AIProviderError(
                     f"Unexpected error while calling Gemini: {exc.__class__.__name__}", code="unexpected_error"
