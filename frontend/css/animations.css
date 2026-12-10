@@ -1,0 +1,22 @@
+/* Shared keyframes (robot animations live in robot.css) */
+
+@keyframes spinSpinner {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.btn-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(3, 16, 24, 0.25);
+  border-top-color: #031018;
+  border-radius: 50%;
+  animation: spinSpinner 0.7s linear infinite;
+}
+
+body.reduced-motion * {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}

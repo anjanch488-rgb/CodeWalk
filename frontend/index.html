@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CodeWalk AI — Visual Step-by-Step Coding Tutor</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/robot.css" />
+  <link rel="stylesheet" href="css/animations.css" />
+  <link rel="stylesheet" href="css/polish.css" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-grid"></div>
+    <div class="ambient-glow ambient-glow-1"></div>
+    <div class="ambient-glow ambient-glow-2"></div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="sidebar glass-panel" aria-label="Primary Navigation">
+      <div class="sidebar-brand">
+        <div class="brand-mark">
+          <span class="brand-dot"></span>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">CodeWalk <span class="accent-text">AI</span></span>
+          <span class="brand-sub">Agentic Code Tutor</span>
+        </div>
+        <button id="closeSidebarBtn" class="icon-btn mobile-only" aria-label="Close sidebar">✕</button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-view="dashboard">
+          <span class="nav-icon">◈</span>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-item" data-view="analyzer">
+          <span class="nav-icon">⌘</span>
+          <span>Code Analyzer</span>
+        </button>
+        <button class="nav-item" data-view="visualizer">
+          <span class="nav-icon">▶</span>
+          <span>Watch It Run</span>
+        </button>
+        <button class="nav-item" data-view="flowcharts">
+          <span class="nav-icon">⑂</span>
+          <span>Flowcharts</span>
+        </button>
+        <button class="nav-item" data-view="debugger">
+          <span class="nav-icon">⌖</span>
+          <span>AI Debugger</span>
+        </button>
+        <button class="nav-item" data-view="history">
+          <span class="nav-icon">◷</span>
+          <span>Code History</span>
+        </button>
+        <button class="nav-item" data-view="settings">
+          <span class="nav-icon">⚙</span>
+          <span>Settings</span>
+        </button>
+      </nav>
+
+      <!-- WALK-E: large animated mascot -->
+      <div id="robotWidget" class="robot-widget" data-state="idle">
+        <button id="robotVoiceBtn" class="robot-voice-btn" type="button" aria-label="Toggle WALK-E voice">🔊</button>
+        <div id="robotStage" class="robot-stage" aria-hidden="true">
+          <div class="robot-aura"></div>
+          <div class="orbit-ring r1"></div>
+          <div class="orbit-ring r2"></div>
+          <div class="robot-sparks"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+          <div class="robot-scale">
+            <div class="robot-float">
+              <div class="robot-antenna">
+                <span class="antenna-orb"></span>
+                <span class="antenna-stem"></span>
+              </div>
+              <div class="robot-head">
+                <div class="robot-ear robot-ear-left"></div>
+                <div class="robot-ear robot-ear-right"></div>
+                <div class="robot-faceplate">
+                  <div class="robot-scanline"></div>
+                  <div class="robot-eyes">
+                    <span class="robot-eye eye-left"></span>
+                    <span class="robot-eye eye-right"></span>
+                  </div>
+                  <div class="robot-voicebar">
+                    <span></span><span></span><span></span><span></span>
+                  </div>
+                </div>
+              </div>
+              <div class="robot-neck"></div>
+              <div class="robot-torso">
+                <div class="robot-arm arm-left"></div>
+                <div class="robot-chest-core">
+                  <span class="core-ring"></span>
+                  <span class="core-center"></span>
+                </div>
+                <div class="robot-arm arm-right"></div>
+              </div>
+              <div class="robot-thruster"></div>
+            </div>
+            <div class="robot-shadow"></div>
+          </div>
+        </div>
+
+        <div class="robot-dialogue" aria-live="polite">
+          <div class="robot-meta">
+            <span class="robot-name">WALK-E</span>
+            <span id="robotStateChip" class="robot-state-chip">IDLE</span>
+          </div>
+          <p id="robotMessage" class="robot-message">Ready to walk through your code step by step.</p>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="system-status-card">
+          <div class="status-row">
+            <span class="status-label">Backend</span>
+            <span id="backendStatusBadge" class="badge badge-muted">Checking...</span>
+          </div>
+          <div class="status-row">
+            <span class="status-label">AI Mode</span>
+            <span id="aiModeBadge" class="badge badge-muted">—</span>
+          </div>
+          <div class="status-row">
+            <span class="status-label">Sandbox</span>
+            <span id="sandboxStatusBadge" class="badge badge-cyan">Python Isolated</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <div id="sidebarBackdrop" class="sidebar-backdrop hidden"></div>
+
+    <!-- Main Content Column -->
+    <div class="main-column">
+      <!-- Top Bar -->
+      <header class="topbar glass-panel">
+        <div class="topbar-left">
+          <button id="openSidebarBtn" class="icon-btn mobile-only" aria-label="Open navigation">☰</button>
+          <div>
+            <h1 id="viewTitle" class="view-title">Dashboard</h1>
+            <p id="viewSubtitle" class="view-subtitle">Learn how code works by watching it, not just reading it</p>
+          </div>
+        </div>
+
+      </header>
+
+      <!-- Global Notice / Error Banner -->
+      <div id="globalAlert" class="global-alert hidden" role="status">
+        <span id="globalAlertText"></span>
+        <button id="dismissAlertBtn" class="icon-btn" aria-label="Dismiss alert">✕</button>
+      </div>
+
+      <!-- Views Container -->
+      <main class="views-container">
+        <!-- 1. DASHBOARD VIEW -->
+        <section id="view-dashboard" class="app-view active">
+          <div class="dashboard-hero glass-panel">
+            <div class="hero-copy">
+              <span class="eyebrow">YOUR FRIENDLY CODE TUTOR</span>
+              <h2>See your code <span class="grad-text">come alive</span>, one tiny step at a time.</h2>
+              <p>
+                Paste your code and WALK-E will explain it in simple words. Watch values move between boxes,
+                see loops go round and round, get a picture of the flow, and find bugs with friendly hints.
+                Works with Python, JavaScript, C, C++ and Java.
+              </p>
+              <div class="hero-actions">
+                <button class="btn btn-primary" data-jump-view="analyzer">Open Code Analyzer</button>
+                <button class="btn btn-secondary" id="dashRunSampleBtn">Run Sample Walkthrough</button>
+              </div>
+            </div>
+            <div class="hero-side">
+              <div class="hero-demo" id="heroDemo" aria-label="Animated example of how CodeWalk explains code">
+                <div class="demo-code" id="demoCode"></div>
+                <div class="demo-boxes" id="demoBoxes"></div>
+                <div class="demo-say" id="demoSay"></div>
+              </div>
+            <div class="hero-metrics">
+              <div class="metric-card">
+                <span class="metric-label">Current Language</span>
+                <strong id="dashLangMetric" class="metric-value">PYTHON</strong>
+              </div>
+              <div class="metric-card">
+                <span class="metric-label">Functions / Variables</span>
+                <strong id="dashSymbolsMetric" class="metric-value">0 / 0</strong>
+              </div>
+              <div class="metric-card">
+                <span class="metric-label">Captured Trace Steps</span>
+                <strong id="dashStepsMetric" class="metric-value">0</strong>
+              </div>
+              <div class="metric-card">
+                <span class="metric-label">Saved History Items</span>
+                <strong id="dashHistoryMetric" class="metric-value">0</strong>
+              </div>
+            </div>
+            </div>
+          </div>
+
+          <div class="dashboard-grid">
+            <div class="panel glass-panel">
+              <div class="panel-header">
+                <h3>Try an Example</h3>
+                <span class="badge badge-cyan">1-Click Load</span>
+              </div>
+              <div id="sampleCards" class="sample-cards"></div>
+            </div>
+
+            <div class="panel glass-panel">
+              <div class="panel-header">
+                <h3>WALK-E's 7 Helpers</h3>
+                <span class="badge badge-blue">Live Status</span>
+              </div>
+              <div id="dashboardAgentList" class="agent-pipeline-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. CODE ANALYZER VIEW -->
+        <section id="view-analyzer" class="app-view">
+          <div class="workspace-toolbar glass-panel">
+            <div class="toolbar-group">
+              <label class="field-inline">
+                <span>Language</span>
+                <select id="languageSelect" class="select-input">
+                  <option value="python">Python</option>
+                  <option value="javascript">JavaScript</option>
+                  <option value="c">C</option>
+                  <option value="cpp">C++</option>
+                  <option value="java">Java</option>
+                </select>
+              </label>
+
+              <label class="btn btn-secondary upload-btn">
+                <span>Upload File</span>
+                <input id="codeFileInput" type="file" accept=".py,.js,.c,.cpp,.cc,.h,.java,.txt" hidden />
+              </label>
+
+              <select id="sampleSelect" class="select-input" aria-label="Load sample code">
+                <option value="">Load Sample...</option>
+              </select>
+            </div>
+
+            <div class="toolbar-group">
+              <button id="analyzeBtn" class="btn btn-primary">
+                <span class="btn-spinner hidden"></span>
+                <span>Analyze All</span>
+              </button>
+              <button id="explainBtn" class="btn btn-secondary">Explain Lines</button>
+              <button id="runTraceBtn" class="btn btn-secondary">Run &amp; Watch</button>
+              <button id="saveHistoryBtn" class="btn btn-ghost">Save History</button>
+            </div>
+          </div>
+
+          <div class="analyzer-split">
+            <!-- Left: Monaco Editor + Question Bar -->
+            <div class="editor-card glass-panel">
+              <div class="panel-header">
+                <div class="panel-title-row">
+                  <h3>Source Code Editor</h3>
+                  <span id="editorFileLabel" class="muted-text">main.py</span>
+                </div>
+                <span id="cursorPosBadge" class="badge badge-muted">Ln 1, Col 1</span>
+              </div>
+
+              <div id="editorDropZone" class="editor-container-wrap">
+                <div id="monacoContainer" class="monaco-host"></div>
+                <textarea id="fallbackEditor" class="fallback-editor hidden" spellcheck="false"></textarea>
+                <div id="dropOverlay" class="drop-overlay hidden">Drop source file to load into editor</div>
+              </div>
+
+              <div class="question-bar">
+                <input
+                  id="userQuestionInput"
+                  type="text"
+                  class="text-input"
+                  placeholder="Optional: ask a specific question about a line, loop, or bug..."
+                />
+                <button id="askLineBtn" class="btn btn-secondary">Ask Tutor</button>
+              </div>
+            </div>
+
+            <!-- Right: Explanation & Structure Output Panel -->
+            <div class="analysis-card glass-panel">
+              <div class="subtabs" role="tablist">
+                <button class="subtab active" data-subtab="explanation">Line-by-Line</button>
+                <button class="subtab" data-subtab="structure">Symbols &amp; Complexity</button>
+                <button class="subtab" data-subtab="concepts">Concepts</button>
+                <button class="subtab" data-subtab="agents">Agent Trace</button>
+              </div>
+
+              <div id="subtab-explanation" class="subtab-pane active">
+                <div id="explanationOverview" class="summary-callout muted-text">
+                  Click <strong>Analyze All</strong> or <strong>Explain Lines</strong> to inspect your code line by line.
+                </div>
+                <div id="lineExplanationsList" class="line-explanations-list"></div>
+              </div>
+
+              <div id="subtab-structure" class="subtab-pane">
+                <div id="complexityBox" class="complexity-box"></div>
+                <div class="symbol-section">
+                  <h4>Functions</h4>
+                  <div id="functionsList" class="chip-list"></div>
+                </div>
+                <div class="symbol-section">
+                  <h4>Variables</h4>
+                  <div id="variablesList" class="chip-list"></div>
+                </div>
+                <div class="symbol-section">
+                  <h4>Control Structures</h4>
+                  <div id="controlsList" class="chip-list"></div>
+                </div>
+              </div>
+
+              <div id="subtab-concepts" class="subtab-pane">
+                <div id="conceptsList" class="concepts-list"></div>
+              </div>
+
+              <div id="subtab-agents" class="subtab-pane">
+                <div id="agentTraceList" class="agent-trace-list"></div>
+                <div id="reviewChecksBox" class="review-box"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. EXECUTION VISUALIZER VIEW -->
+        <section id="view-visualizer" class="app-view">
+          <div class="visualizer-controls glass-panel">
+            <div class="toolbar-group">
+              <button id="vizRunBtn" class="btn btn-primary">▶ Run &amp; Watch</button>
+              <button id="vizPlayBtn" class="btn btn-secondary" disabled>▶ Play</button>
+              <button id="vizPauseBtn" class="btn btn-secondary" disabled>⏸ Pause</button>
+              <button id="vizPrevBtn" class="btn btn-secondary" disabled>⏮ Prev</button>
+              <button id="vizNextBtn" class="btn btn-secondary" disabled>⏭ Next</button>
+              <button id="vizResetBtn" class="btn btn-ghost" disabled>↺ Reset</button>
+            </div>
+            <div class="toolbar-group">
+              <label class="field-inline">
+                <span>Speed</span>
+                <input id="vizSpeedRange" type="range" min="150" max="2000" step="50" value="800" />
+                <span id="vizSpeedLabel" class="mono-text">800ms</span>
+              </label>
+              <span id="vizStepCounter" class="badge badge-cyan">Step 0 / 0</span>
+            </div>
+          </div>
+
+          <div class="viz-progress" aria-hidden="true"><div id="vizProgressFill" class="viz-progress-fill"></div></div>
+
+          <div id="vizModeBanner" class="info-banner hidden"></div>
+
+          <div class="visualizer-grid">
+            <!-- Live Code Stepping View -->
+            <div class="panel glass-panel viz-code-panel">
+              <div class="panel-header">
+                <h3>Your Code (the arrow shows where we are)</h3>
+                <span id="vizActiveEventBadge" class="badge badge-muted">Idle</span>
+              </div>
+              <div id="vizCodeLines" class="viz-code-lines"></div>
+              <div id="vizNarrativeBox" class="summary-callout">
+                Press <strong>Run &amp; Watch</strong>. I will explain every step in simple words.
+              </div>
+            </div>
+
+            <!-- Variable Inspector + Call Stack + Loops -->
+            <div class="viz-inspector-col">
+              <div class="panel glass-panel">
+                <div class="panel-header">
+                  <h3>Variable Boxes</h3>
+                  <span class="badge badge-blue">values live here</span>
+                </div>
+                <div id="vizVariablesTable" class="viz-variables-table">
+                  <p class="muted-text">No execution frame active.</p>
+                </div>
+              </div>
+
+              <div class="panel glass-panel">
+                <div class="panel-header">
+                  <h3>Where am I? &amp; Loop Rounds</h3>
+                  <span id="vizMetricsBadge" class="badge badge-muted">0 ms</span>
+                </div>
+                <div class="stack-loop-split">
+                  <div>
+                    <h4 class="mini-heading">Function chain</h4>
+                    <div id="vizCallStack" class="stack-list"></div>
+                  </div>
+                  <div>
+                    <h4 class="mini-heading">Loop rounds</h4>
+                    <div id="vizLoopCounts" class="loop-list"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="panel glass-panel">
+                <div class="panel-header">
+                  <h3>What the program prints</h3>
+                  <span class="badge badge-muted">screen output</span>
+                </div>
+                <pre id="vizStdoutBox" class="terminal-output">(no output yet)</pre>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel glass-panel viz-history-panel">
+            <div class="panel-header">
+              <h3>All steps</h3>
+              <span class="muted-text">Click a number to jump to that step</span>
+            </div>
+            <div id="vizHistoryTimeline" class="viz-history-timeline"></div>
+          </div>
+        </section>
+
+        <!-- 4. FLOWCHARTS VIEW -->
+        <section id="view-flowcharts" class="app-view">
+          <div class="workspace-toolbar glass-panel">
+            <div class="toolbar-group">
+              <button id="generateFlowchartBtn" class="btn btn-primary">Generate Flowchart</button>
+              <button id="toggleMermaidSourceBtn" class="btn btn-secondary">View Mermaid Syntax</button>
+              <button id="downloadSvgBtn" class="btn btn-secondary" disabled>Export SVG</button>
+            </div>
+            <div class="toolbar-group">
+              <button id="flowStepPrevBtn" class="btn btn-ghost" disabled>⏮ Sync Step Prev</button>
+              <button id="flowStepNextBtn" class="btn btn-ghost" disabled>⏭ Sync Step Next</button>
+              <span id="flowSyncBadge" class="badge badge-muted">No active step</span>
+            </div>
+          </div>
+
+          <div class="flowchart-layout">
+            <div class="panel glass-panel flowchart-canvas-panel">
+              <div class="panel-header">
+                <h3>Control Flow Diagram</h3>
+                <span id="flowchartSummaryBadge" class="badge badge-cyan">Mermaid.js</span>
+              </div>
+              <div id="flowchartRenderArea" class="flowchart-render-area">
+                <p class="muted-text">Generate a flowchart to visualize branches, loops, and execution paths.</p>
+              </div>
+            </div>
+
+            <div id="mermaidSourcePanel" class="panel glass-panel hidden">
+              <div class="panel-header">
+                <h3>Mermaid Flowchart Source</h3>
+                <button id="copyMermaidBtn" class="btn btn-ghost">Copy</button>
+              </div>
+              <pre id="mermaidSourceCode" class="code-preview"></pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. AI DEBUGGER VIEW -->
+        <section id="view-debugger" class="app-view">
+          <div class="workspace-toolbar glass-panel">
+            <div class="toolbar-group" style="flex:1;">
+              <input
+                id="debugContextInput"
+                type="text"
+                class="text-input"
+                placeholder="Describe expected behavior or error symptom (optional)..."
+              />
+            </div>
+            <div class="toolbar-group">
+              <button id="runDebugBtn" class="btn btn-primary">Debug Code with AI</button>
+              <button id="applyFixBtn" class="btn btn-secondary" disabled>Apply Fix to Editor</button>
+            </div>
+          </div>
+
+          <div class="debugger-grid">
+            <div class="panel glass-panel">
+              <div class="panel-header">
+                <h3>Detected Issues &amp; Explanations</h3>
+                <span id="debugIssueCountBadge" class="badge badge-muted">Not scanned</span>
+              </div>
+              <div id="debugSummaryBox" class="summary-callout">
+                Run <strong>Debug Code with AI</strong> to scan for syntax errors, logic flaws, and edge-case bugs.
+              </div>
+              <div id="debugIssuesList" class="debug-issues-list"></div>
+            </div>
+
+            <div class="panel glass-panel">
+              <div class="panel-header">
+                <h3>Code Comparison (Original Preserved)</h3>
+                <button id="copyCorrectedBtn" class="btn btn-ghost" disabled>Copy Corrected</button>
+              </div>
+              <div class="code-diff-split">
+                <div>
+                  <h4 class="mini-heading">Original Code (Preserved)</h4>
+                  <pre id="debugOriginalCode" class="code-preview"></pre>
+                </div>
+                <div>
+                  <h4 class="mini-heading">Suggested Corrected Code</h4>
+                  <pre id="debugCorrectedCode" class="code-preview corrected"></pre>
+                </div>
+              </div>
+              <div id="debugChangesOverview" class="changes-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. CODE HISTORY VIEW -->
+        <section id="view-history" class="app-view">
+          <div class="workspace-toolbar glass-panel">
+            <div class="toolbar-group">
+              <input id="historySearchInput" type="search" class="text-input" placeholder="Search saved snippets..." />
+              <select id="historyLangFilter" class="select-input">
+                <option value="all">All Languages</option>
+                <option value="python">Python</option>
+                <option value="javascript">JavaScript</option>
+                <option value="c">C</option>
+                <option value="cpp">C++</option>
+                <option value="java">Java</option>
+              </select>
+            </div>
+            <div class="toolbar-group">
+              <button id="refreshHistoryBtn" class="btn btn-secondary">Refresh</button>
+            </div>
+          </div>
+
+          <div class="panel glass-panel">
+            <div class="panel-header">
+              <h3>Saved Analyses (SQLite Persistence)</h3>
+              <span id="historyCountBadge" class="badge badge-cyan">0 entries</span>
+            </div>
+            <div id="historyList" class="history-list"></div>
+          </div>
+        </section>
+
+        <!-- 7. SETTINGS VIEW -->
+        <section id="view-settings" class="app-view">
+          <div class="settings-grid">
+            <div class="panel glass-panel">
+              <div class="panel-header">
+                <h3>AI Provider &amp; Model Configuration</h3>
+                <span id="settingsConnBadge" class="badge badge-muted">Checking...</span>
+              </div>
+
+              <form id="settingsForm" class="settings-form">
+                <label class="form-field">
+                  <span>Active AI Provider</span>
+                  <select id="settingProviderSelect" class="select-input">
+                    <option value="gemini">Google Gemini (Free-tier compatible)</option>
+                    <option value="openai_compatible">OpenAI-Compatible Endpoint</option>
+                  </select>
+                </label>
+
+                <label class="form-field">
+                  <span>Model Name</span>
+                  <select id="settingModelSelect" class="select-input"></select>
+                </label>
+
+                <label class="form-field">
+                  <span>Custom Model ID (optional override)</span>
+                  <input id="settingCustomModel" type="text" class="text-input" placeholder="e.g. gemini-2.5-flash" />
+                </label>
+
+                <label class="form-field">
+                  <span>Backend API Base URL</span>
+                  <input id="settingBackendUrl" type="url" class="text-input" placeholder="http://127.0.0.1:8000" />
+                </label>
+
+                <div class="toggle-list">
+                  <label class="toggle-item">
+                    <input id="settingAutoSave" type="checkbox" checked />
+                    <span>Automatically save analyses to SQLite history</span>
+                  </label>
+                  <label class="toggle-item">
+                    <input id="settingLineNumbers" type="checkbox" checked />
+                    <span>Show line numbers in Monaco Editor</span>
+                  </label>
+                  <label class="toggle-item">
+                    <input id="settingReducedMotion" type="checkbox" />
+                    <span>Reduced motion animations</span>
+                  </label>
+                </div>
+
+                <div class="settings-actions">
+                  <button type="submit" class="btn btn-primary">Save Preferences</button>
+                  <button type="button" id="testConnectionBtn" class="btn btn-secondary">Test AI Connection</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="panel glass-panel">
+              <div class="panel-header">
+                <h3>Security &amp; API Key Status</h3>
+                <span class="badge badge-cyan">Secrets Protected</span>
+              </div>
+              <div class="security-info">
+                <div class="info-row">
+                  <span>Gemini Key Status</span>
+                  <strong id="geminiKeyStatus">—</strong>
+                </div>
+                <div class="info-row">
+                  <span>OpenAI-Compatible Key Status</span>
+                  <strong id="openaiKeyStatus">—</strong>
+                </div>
+                <div class="info-row">
+                  <span>Isolated Execution Sandbox</span>
+                  <strong>Python Subprocess (-I, empty env, 3s timeout, 500 step cap)</strong>
+                </div>
+                <div class="callout-note">
+                  <h4>Your key stays private</h4>
+                  <p>The key is saved only on this computer (in <code>backend/.env</code>), is never shown again, and is never sent to the browser.</p>
+                  <p class="muted-text">Free Gemini keys have daily limits. If the limit is hit, CodeWalk keeps working with its built-in simple explanations.</p>
+                </div>
+                <form id="apiKeyForm" class="api-key-form" autocomplete="off">
+                  <h4>Add your API key here</h4>
+                  <p class="muted-text">
+                    Get a free Gemini key at
+                    <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">aistudio.google.com/app/apikey</a>,
+                    paste it below and press Save. No file editing and no restart needed.
+                  </p>
+                  <div class="api-key-row">
+                    <input id="apiKeyInput" type="password" class="text-input" placeholder="Paste Gemini API key (starts with AIza...)" spellcheck="false" />
+                    <button type="submit" class="btn btn-primary">Save Key</button>
+                  </div>
+                  <label class="toggle-item" style="margin-top:8px;">
+                    <input id="settingVoice" type="checkbox" checked />
+                    <span>WALK-E talks (cute voice)</span>
+                  </label>
+                  <button type="button" id="voiceTestBtn" class="btn btn-ghost" style="margin-top:6px;">Hear WALK-E</button>
+                </form>
+                <p id="connectionTestResult" class="connection-test-result muted-text"></p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Libraries: Mermaid.js & Monaco AMD Loader -->
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs/loader.min.js"></script>
+
+  <!-- App Scripts -->
+  <script src="js/api.js"></script>
+  <script src="js/robot.js"></script>
+  <script src="js/voice.js"></script>
+  <script src="js/story.js"></script>
+  <script src="js/fx.js"></script>
+  <script src="js/editor.js"></script>
+  <script src="js/visualizer.js"></script>
+  <script src="js/flowchart.js"></script>
+  <script src="js/history.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
