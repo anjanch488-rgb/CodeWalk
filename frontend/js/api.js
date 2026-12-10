@@ -4,13 +4,21 @@ window.CodeWalkAPI = (() => {
   const STORAGE_KEY = "codewalk_backend_url";
 
   function getDefaultBaseUrl() {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) return saved.replace(/\/+$/, "");
-    if (window.location.protocol.startsWith("http") && window.location.port === "8000") {
-      return window.location.origin;
-    }
-    return "http://127.0.0.1:8000";
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) return saved.replace(/\/+$/, "");
+
+  const isLocal = ["localhost", "127.0.0.1"].includes(
+    window.location.hostname
+  );
+
+  if (isLocal) {
+    return window.location.port === "8000"
+      ? window.location.origin
+      : "http://127.0.0.1:8000";
   }
+
+  return window.location.origin;
+}
 
   function setBaseUrl(url) {
     const clean = (url || "").trim().replace(/\/+$/, "");
